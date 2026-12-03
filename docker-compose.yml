@@ -1,0 +1,11 @@
+services:
+  fde-api:
+    build: .
+    container_name: pokemon-tcg-fde-api
+    ports:
+      - "8000:8000"
+    environment:
+      - FDE_API_KEY=${FDE_API_KEY:-fde-tcg-dev-key-2026}
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
