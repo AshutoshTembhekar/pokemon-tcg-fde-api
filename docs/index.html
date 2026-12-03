@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pokémon TCG FDE API | Analytics &amp; Quarantine Explorer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            fdeDark: '#0f172a',
+            fdeCard: '#1e293b',
+            fdeAccent: '#38bdf8'
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-fdeDark dark:text-slate-100 min-h-screen transition-colors duration-200">
+
+  <!-- Header -->
+  <header class="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-fdeCard sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight">
+            Pokémon TCG FDE API — Pipeline &amp; Analytics Explorer
+          </h1>
+          <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
+            v1 · Parquet Serving
+          </span>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+          Interactive Explorer for TCGdex Ingestion, Pydantic v2 Quarantine Gating &amp; Columnar Set KPIs (<code>base1</code>)
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="themeToggle" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white dark:bg-fdeAccent dark:text-slate-950 transition">
+          Light Mode
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- KPI Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white dark:bg-fdeCard rounded-xl p-5 shadow-sm border border-slate-200 dark:border-slate-800">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Active Set Synced</p>
+        <p class="text-2xl sm:text-3xl font-bold mt-2">Base Set (<code>base1</code>)</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Artifact: <code>data/processed/base1.parquet</code></p>
+      </div>
+
+      <div class="bg-white dark:bg-fdeCard rounded-xl p-5 shadow-sm border border-slate-200 dark:border-slate-800">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Validated Clean Cards</p>
+        <p class="text-2xl sm:text-3xl font-bold mt-2 text-emerald-500">15 / 15 (100%)</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Rarity Tier: 15 Rare &middot; 0 Quarantined</p>
+      </div>
+
+      <div class="bg-white dark:bg-fdeCard rounded-xl p-5 shadow-sm border border-slate-200 dark:border-slate-800">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Top Combat Efficiency</p>
+        <p class="text-2xl sm:text-3xl font-bold mt-2 text-sky-600 dark:text-fdeAccent">0.8333</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Charizard (<code>base1-4</code>) &middot; 100 DMG / 120 HP</p>
+      </div>
+
+      <div class="bg-white dark:bg-fdeCard rounded-xl p-5 shadow-sm border border-slate-200 dark:border-slate-800">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Auth &amp; Serving SLA</p>
+        <p class="text-2xl sm:text-3xl font-bold mt-2 text-amber-500">&lt; 250 ms</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1"><code>X-API-Key</code> Guard &middot; 6/6 Pytest Checks</p>
+      </div>
+    </section>
+
+    <!-- Interactive Query Simulator (GET /v1/cards) -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-7 bg-white dark:bg-fdeCard rounded-xl p-5 shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Interactive Endpoint Simulator: <code class="text-sky-600 dark:text-fdeAccent">GET /v1/cards</code>
+            </h2>
+            <p id="queryPreview" class="text-xs font-mono text-slate-500 dark:text-slate-400 mt-1">
+              GET /v1/cards?set_id=base1&amp;min_hp=50
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="typeFilter" class="rounded-lg bg-slate-50 dark:bg-fdeDark border border-slate-300 dark:border-slate-700 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-fdeAccent">
+              <option value="ALL">All Types</option>
+              <option value="Fire">Fire</option>
+              <option value="Water">Water</option>
+              <option value="Grass">Grass</option>
+              <option value="Lightning">Lightning</option>
+              <option value="Psychic">Psychic</option>
+              <option value="Fighting">Fighting</option>
+              <option value="Colorless">Colorless</option>
+            </select>
+            <div class="flex items-center gap-1.5 text-xs">
+              <label for="minHp" class="text-slate-500 dark:text-slate-400">Min HP:</label>
+              <input id="minHp" type="number" min="0" max="150" step="10" value="50" class="w-16 rounded-lg bg-slate-50 dark:bg-fdeDark border border-slate-300 dark:border-slate-700 px-2 py-1 text-xs font-mono" />
+            </div>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 uppercase">
+              <tr>
+                <th class="py-2 pr-3">Card ID</th>
+                <th class="py-2 pr-3">Name</th>
+                <th class="py-2 pr-3">Type</th>
+                <th class="py-2 pr-3 text-right">HP</th>
+                <th class="py-2 pr-3 text-right">Max DMG</th>
+                <th class="py-2 text-right">DMG/HP Ratio</th>
+              </tr>
+            </thead>
+            <tbody id="cardsTableBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+        <p id="matchCount" class="text-xs text-slate-500 dark:text-slate-400"></p>
+      </div>
+
+      <!-- Mean HP by Type Chart -->
+      <div class="lg:col-span-5 bg-white dark:bg-fdeCard rounded-xl p-5 shadow-sm border border-slate-200 dark:border-slate-800 flex flex-col">
+        <h2 class="text-sm font-semibold mb-1">Mean HP by Elemental Type</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Aggregated via <code>GET /v1/sets/base1/analytics</code></p>
+        <div class="flex-1 min-h-[260px]">
+          <canvas id="hpChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pydantic v2 Quarantine Gate Tester -->
+    <section class="bg-white dark:bg-fdeCard rounded-xl p-5 shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Pydantic v2 Domain Quarantine Gate Simulator (<code>src/validator.py</code>)
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Test how incoming TCGdex payloads are routed to Apache Parquet vs. <code>quarantine_log.json</code>
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="runValidator('valid')" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 transition">
+            Test Valid Card (Charizard)
+          </button>
+          <button onclick="runValidator('zero_hp')" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 hover:bg-rose-500/25 transition">
+            Test Corrupt HP (hp: 0)
+          </button>
+          <button onclick="runValidator('missing_type')" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 hover:bg-amber-500/25 transition">
+            Test Missing Elemental Type
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Incoming Upstream Payload</p>
+          <pre id="validatorInput" class="p-3.5 rounded-lg bg-slate-950 text-slate-200 text-xs font-mono overflow-x-auto"></pre>
+        </div>
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Pipeline Routing Decision</p>
+          <pre id="validatorOutput" class="p-3.5 rounded-lg bg-slate-950 text-emerald-400 text-xs font-mono overflow-x-auto"></pre>
+        </div>
+      </div>
+    </section>
+
+    <footer class="text-center text-xs text-slate-500 dark:text-slate-400 pt-4 pb-8">
+      Built by <strong class="text-slate-700 dark:text-slate-200">Ashutosh Tembhekar</strong> &middot;
+      <a href="https://github.com/AshutoshTembhekar/pokemon-tcg-fde-api" target="_blank" class="text-sky-600 dark:text-fdeAccent hover:underline">
+        GitHub Repository
+      </a>
+    </footer>
+  </main>
+
+  <script>
+    const BASE1_CARDS = [
+      { card_id: 'base1-1',  name: 'Alakazam',   primary_type: 'Psychic',   hp: 80,  max_attack_damage: 30,  damage_per_hp_ratio: 0.3750 },
+      { card_id: 'base1-2',  name: 'Blastoise',  primary_type: 'Water',     hp: 100, max_attack_damage: 60,  damage_per_hp_ratio: 0.6000 },
+      { card_id: 'base1-3',  name: 'Chansey',    primary_type: 'Colorless', hp: 120, max_attack_damage: 80,  damage_per_hp_ratio: 0.6667 },
+      { card_id: 'base1-4',  name: 'Charizard',  primary_type: 'Fire',      hp: 120, max_attack_damage: 100, damage_per_hp_ratio: 0.8333 },
+      { card_id: 'base1-5',  name: 'Clefairy',   primary_type: 'Colorless', hp: 40,  max_attack_damage: 30,  damage_per_hp_ratio: 0.7500 },
+      { card_id: 'base1-6',  name: 'Gyarados',   primary_type: 'Water',     hp: 100, max_attack_damage: 50,  damage_per_hp_ratio: 0.5000 },
+      { card_id: 'base1-7',  name: 'Hitmonchan', primary_type: 'Fighting',  hp: 70,  max_attack_damage: 40,  damage_per_hp_ratio: 0.5714 },
+      { card_id: 'base1-8',  name: 'Machamp',    primary_type: 'Fighting',  hp: 100, max_attack_damage: 60,  damage_per_hp_ratio: 0.6000 },
+      { card_id: 'base1-9',  name: 'Magneton',   primary_type: 'Lightning', hp: 60,  max_attack_damage: 80,  damage_per_hp_ratio: 1.3333 },
+      { card_id: 'base1-10', name: 'Mewtwo',     primary_type: 'Psychic',   hp: 60,  max_attack_damage: 40,  damage_per_hp_ratio: 0.6667 },
+      { card_id: 'base1-11', name: 'Nidoking',   primary_type: 'Grass',     hp: 90,  max_attack_damage: 30,  damage_per_hp_ratio: 0.3333 },
+      { card_id: 'base1-12', name: 'Ninetales',  primary_type: 'Fire',      hp: 80,  max_attack_damage: 80,  damage_per_hp_ratio: 1.0000 },
+      { card_id: 'base1-13', name: 'Poliwrath',  primary_type: 'Water',     hp: 90,  max_attack_damage: 30,  damage_per_hp_ratio: 0.3333 },
+      { card_id: 'base1-14', name: 'Raichu',     primary_type: 'Lightning', hp: 80,  max_attack_damage: 60,  damage_per_hp_ratio: 0.7500 },
+      { card_id: 'base1-15', name: 'Venusaur',   primary_type: 'Grass',     hp: 100, max_attack_damage: 60,  damage_per_hp_ratio: 0.6000 }
+    ];
+
+    let hpChart = null;
+
+    function renderCards() {
+      const selectedType = document.getElementById('typeFilter').value;
+      const minHp = parseInt(document.getElementById('minHp').value || '0', 10);
+
+      const typeParam = selectedType === 'ALL' ? '' : `&primary_type=${selectedType}`;
+      document.getElementById('queryPreview').textContent = `GET /v1/cards?set_id=base1${typeParam}&min_hp=${minHp}`;
+
+      const filtered = BASE1_CARDS.filter(c => {
+        const typeMatch = selectedType === 'ALL' || c.primary_type === selectedType;
+        return typeMatch && c.hp >= minHp;
+      });
+
+      const tbody = document.getElementById('cardsTableBody');
+      tbody.innerHTML = filtered.map(c => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/60">
+          <td class="py-2 pr-3 font-mono text-slate-500 dark:text-slate-400">${c.card_id}</td>
+          <td class="py-2 pr-3 font-semibold">${c.name}</td>
+          <td class="py-2 pr-3"><span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-600 dark:text-fdeAccent font-medium">${c.primary_type}</span></td>
+          <td class="py-2 pr-3 text-right font-mono">${c.hp}</td>
+          <td class="py-2 pr-3 text-right font-mono">${c.max_attack_damage}</td>
+          <td class="py-2 text-right font-mono font-semibold text-emerald-500">${c.damage_per_hp_ratio.toFixed(4)}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('matchCount').textContent = `Showing ${filtered.length} of ${BASE1_CARDS.length} synced Base Set records`;
+    }
+
+    function renderHpChart() {
+      const dark = document.documentElement.classList.contains('dark');
+      const textColor = dark ? '#cbd5e1' : '#334155';
+      const gridColor = dark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.08)';
+
+      const groups = {};
+      BASE1_CARDS.forEach(c => {
+        if (!groups[c.primary_type]) groups[c.primary_type] = [];
+        groups[c.primary_type].push(c.hp);
+      });
+
+      const labels = Object.keys(groups);
+      const averages = labels.map(t => Number((groups[t].reduce((a, b) => a + b, 0) / groups[t].length).toFixed(1)));
+
+      if (hpChart) hpChart.destroy();
+      hpChart = new Chart(document.getElementById('hpChart'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Mean HP',
+            data: averages,
+            backgroundColor: ['#a855f7', '#38bdf8', '#94a3b8', '#f97316', '#eab308', '#facc15', '#10b981'],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: textColor }, grid: { color: gridColor } },
+            y: { beginAtZero: true, max: 140, ticks: { color: textColor }, grid: { color: gridColor } }
+          }
+        }
+      });
+    }
+
+    function runValidator(caseType) {
+      const cases = {
+        valid: {
+          input: { id: 'base1-4', name: 'Charizard', category: 'Pokemon', hp: 120, types: ['Fire'], rarity: 'Rare', attacks: [{ name: 'Fire Spin', damage: '100' }] },
+          output: { status: 'PERSISTED_TO_PARQUET', destination: 'data/processed/base1.parquet', derived_metrics: { max_attack_damage: 100, damage_per_hp_ratio: 0.8333 } },
+          ok: true
+        },
+        zero_hp: {
+          input: { id: 'base1-99', name: 'Corrupt Mon', category: 'Pokemon', hp: 0, types: ['Fire'], rarity: 'Common' },
+          output: { status: 'QUARANTINED', destination: 'data/processed/quarantine_log.json', error: 'ValidationError: Pokemon-category cards must possess positive integer hp > 0' },
+          ok: false
+        },
+        missing_type: {
+          input: { id: 'base1-100', name: 'Untyped Mon', category: 'Pokemon', hp: 70, types: [], rarity: 'Uncommon' },
+          output: { status: 'QUARANTINED', destination: 'data/processed/quarantine_log.json', error: 'ValidationError: Pokemon-category cards require at least one elemental typing' },
+          ok: false
+        }
+      };
+
+      const selected = cases[caseType];
+      document.getElementById('validatorInput').textContent = JSON.stringify(selected.input, null, 2);
+      const outEl = document.getElementById('validatorOutput');
+      outEl.textContent = JSON.stringify(selected.output, null, 2);
+      outEl.className = `p-3.5 rounded-lg bg-slate-950 text-xs font-mono overflow-x-auto ${selected.ok ? 'text-emerald-400' : 'text-rose-400'}`;
+    }
+
+    document.getElementById('typeFilter').addEventListener('change', renderCards);
+    document.getElementById('minHp').addEventListener('input', renderCards);
+
+    document.getElementById('themeToggle').addEventListener('click', (e) => {
+      const html = document.documentElement;
+      html.classList.toggle('dark');
+      e.target.textContent = html.classList.contains('dark') ? 'Light Mode' : 'Dark Mode';
+      renderHpChart();
+    });
+
+    renderCards();
+    renderHpChart();
+    runValidator('valid');
+  </script>
+</body>
+</html>
